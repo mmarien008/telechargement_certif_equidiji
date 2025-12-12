@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administration des certificats</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div id="loginPage" class="min-h-screen flex items-center justify-center">
+        <div class="bg-white p-8 rounded-lg shadow-lg w-96">
+            <h2 class="text-2xl font-bold text-center mb-6">Connexion Admin</h2>
+            <div id="loginError" class="hidden bg-red-50 text-red-700 p-3 rounded mb-4"></div>
+            <input type="text" id="username" placeholder="Nom d'utilisateur" 
+                   class="w-full p-3 border border-gray-300 rounded mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="password" id="password" placeholder="Mot de passe" 
+                   class="w-full p-3 border border-gray-300 rounded mb-6 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button onclick="login()" 
+                    class="w-full bg-blue-600 text-white p-3 rounded hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                Se connecter
+            </button>
+        </div>
+    </div>
+
+    <div id="adminPage" class="hidden">
+        <nav class="bg-gray-800 text-white p-4">
+            <div class="container mx-auto flex justify-between items-center">
+                <h1 class="text-xl font-bold">Administration des certificats</h1>
+                <button onclick="logout()" 
+                        class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">
+                    Déconnexion
+                </button>
+            </div>
+        </nav>
+
+        <div class="container mx-auto px-4 py-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Formulaire d'ajout -->
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h2 class="text-2xl font-bold mb-6">Ajouter un certificat</h2>
+                    
+                    <div id="formMessage" class="hidden p-3 rounded mb-4"></div>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">
+                                Nom complet *
+                            </label>
+                            <input type="text" id="nomComplet" 
+                                   class="w-full p-3 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">
+                                Email
+                            </label>
+                            <input type="email" id="email" 
+                                   class="w-full p-3 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">
+                                Date d'obtention *
+                            </label>
+                            <input type="date" id="dateObtention" 
+                                   class="w-full p-3 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        
+                        <button onclick="ajouterCertificat()" 
+                                class="w-full bg-green-600 text-white p-3 rounded hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500">
+                            Générer le certificat
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Liste des certificats -->
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h2 class="text-2xl font-bold mb-6">Certificats existants</h2>
+                    
+                    <div class="mb-4">
+                        <input type="text" id="searchAdmin" 
+                               placeholder="Rechercher un certificat..."
+                               class="w-full p-3 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               onkeyup="filtrerCertificats()">
+                    </div>
+                    
+                    <div id="certificatsList" class="space-y-3 max-h-96 overflow-y-auto">
+                        <!-- Liste des certificats -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Vérifier si l'utilisateur est déjà connecté
+        checkAuth();
+
+        async function checkAuth() {
+            try {
+                const response = await fetch('/api/check-auth');  // ← CHANGEZ ICI
+                const data = await response.json();
+                
+                if (data.authenticated) {
+                    showAdminPage();
+                    chargerCertificats();
+                }
+            } catch (error) {
+                // Non connecté - reste sur la page de login
+                console.log('Non connecté');
+            }
+        }
+
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('loginError');
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAdminPage();
+                    chargerCertificats();
+                } else {
+                    errorDiv.textContent = data.error || 'Erreur de connexion';
+                    errorDiv.classList.remove('hidden');
+                }
+            } catch (error) {
+                errorDiv.textContent = 'Erreur de connexion au serveur';
+                errorDiv.classList.remove('hidden');
+            }
+        }
+
+        async function logout() {
+            await fetch('/api/logout', { method: 'POST' });
+            location.reload();
+        }
+
+        function showAdminPage() {
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('adminPage').classList.remove('hidden');
+        }
+
+        async function ajouterCertificat() {
+            const nomComplet = document.getElementById('nomComplet').value;
+            const email = document.getElementById('email').value;
+            const dateObtention = document.getElementById('dateObtention').value;
+            const messageDiv = document.getElementById('formMessage');
+
+            if (!nomComplet || !dateObtention) {
+                showMessage('Veuillez remplir tous les champs obligatoires', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/certificats', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nom_complet: nomComplet,
+                        email: email,
+                        date_obtention: dateObtention
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('Certificat créé avec succès !', 'success');
+                    document.getElementById('nomComplet').value = '';
+                    document.getElementById('email').value = '';
+                    document.getElementById('dateObtention').value = '';
+                    chargerCertificats();
+                } else {
+                    showMessage(data.error || 'Erreur lors de la création', 'error');
+                }
+            } catch (error) {
+                showMessage('Erreur de connexion au serveur', 'error');
+            }
+        }
+
+        async function chargerCertificats() {
+            try {
+                const response = await fetch('/api/certificats');
+                const certificats = await response.json();
+                const listDiv = document.getElementById('certificatsList');
+
+                let html = '';
+                certificats.forEach(cert => {
+                    const date = new Date(cert.date_obtention).toLocaleDateString('fr-FR');
+                    const created = new Date(cert.date_creation).toLocaleDateString('fr-FR');
+                    
+                    html += `
+                        <div class="border border-gray-200 rounded p-3 hover:bg-gray-50 certificat-item">
+                            <div class="flex justify-between items-center">
+                                <div class="flex-1">
+                                    <h4 class="font-bold certificat-nom">${cert.nom_complet}</h4>
+                                    <p class="text-sm text-gray-600">N°: ${cert.numero_certificat}</p>
+                                    <p class="text-sm text-gray-600">Obtention: ${date} | Créé: ${created}</p>
+                                </div>
+                                <button onclick="window.open('/api/download/${cert.id}', '_blank')" 
+                                        class="ml-2 bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">
+                                    PDF
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                listDiv.innerHTML = html || '<p class="text-gray-500 text-center">Aucun certificat</p>';
+            } catch (error) {
+                console.error('Erreur:', error);
+            }
+        }
+
+        function filtrerCertificats() {
+            const searchTerm = document.getElementById('searchAdmin').value.toLowerCase();
+            const items = document.querySelectorAll('.certificat-item');
+            
+            items.forEach(item => {
+                const nom = item.querySelector('.certificat-nom').textContent.toLowerCase();
+                if (nom.includes(searchTerm)) {
+                    item.classList.remove('hidden');
+                } else {
+                    item.classList.add('hidden');
+                }
+            });
+        }
+
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('formMessage');
+            messageDiv.textContent = text;
+            messageDiv.className = 'p-3 rounded mb-4';
+            
+            if (type === 'success') {
+                messageDiv.classList.add('bg-green-50', 'text-green-700');
+            } else {
+                messageDiv.classList.add('bg-red-50', 'text-red-700');
+            }
+            
+            messageDiv.classList.remove('hidden');
+            
+            setTimeout(() => {
+                messageDiv.classList.add('hidden');
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

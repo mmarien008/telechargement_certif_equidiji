@@ -1,0 +1,57 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Database
+database.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Certificate PDFs
+public/certificats/
+!public/certificats/.gitkeep
+
+# Coverage directory used by tools like istanbul
+coverage/
+.nyc_output
+
+# Production build
+dist/
+build/
+
+# IDE specific files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Package manager lock files (optionnel - débat)
+# package-lock.json
+# yarn.lock
